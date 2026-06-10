@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Minifier & Beautifier</title>
+<meta name="description" content="Minify or beautify HTML with batch support, size comparison, copy and download.">
+<meta property="og:title" content="HTML Minifier & Beautifier">
+<meta property="og:description" content="Minify or beautify HTML with batch support, size comparison, copy and download.">
+<meta property="og:type" content="website">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0a;--card:#111827;--accent:#22c55e;--text:#e5e7eb;--border:#1f2937;--muted:#6b7280;--danger:#ef4444;--warning:#f59e0b}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;line-height:1.6;min-height:100vh}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+header{text-align:center;padding:32px 0 24px}
+header h1{font-size:1.75rem;font-weight:700;color:var(--text);margin-bottom:4px}
+header p{color:var(--muted);font-size:.9rem}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--card);border-radius:8px;padding:4px;border:1px solid var(--border)}
+.tab-btn{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font-size:.875rem;font-weight:600;cursor:pointer;border-radius:6px;transition:all .2s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{background:var(--accent);color:#000}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.card h2{font-size:1rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+textarea{width:100%;min-height:260px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'SF Mono','Fira Code',monospace;font-size:.8rem;resize:vertical;outline:none;transition:border-color .2s}
+textarea:focus{border-color:var(--accent)}
+textarea::placeholder{color:var(--muted)}
+.upload-zone{border:2px dashed var(--border);border-radius:8px;padding:32px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;margin-top:12px}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:rgba(34,197,94,.05)}
+.upload-zone svg{width:32px;height:32px;color:var(--muted);margin-bottom:8px}
+.upload-zone p{color:var(--muted);font-size:.85rem}
+.upload-zone .hint{font-size:.75rem;margin-top:4px}
+.file-list{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.file-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:.8rem}
+.file-item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-item .size{color:var(--muted);margin:0 12px;white-space:nowrap}
+.file-item .remove{color:var(--danger);cursor:pointer;background:none;border:none;font-size:1rem;padding:0 4px}
+.options{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:12px}
+.option{display:flex;align-items:center;gap:8px;font-size:.8rem;cursor:pointer}
+.option input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+select,input[type=number]{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:.8rem;outline:none}
+select:focus,input[type=number]:focus{border-color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-secondary{background:var(--border);color:var(--text)}
+.btn-secondary:hover{background:var(--muted)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.stat{text-align:center;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--border)}
+.stat .label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.stat .value{font-size:1.25rem;font-weight:700;color:var(--accent)}
+.stat .value.danger{color:var(--danger)}
+.stat .value.warning{color:var(--warning)}
+.output-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.output-header h2{margin-bottom:0}
+.output-actions{display:flex;gap:6px}
+.output-actions button{padding:6px 12px;font-size:.75rem}
+.batch-results{margin-top:16px}
+.batch-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px}
+.batch-item .batch-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.batch-item .filename{font-weight:600;font-size:.85rem}
+.batch-item .savings{font-size:.8rem;color:var(--accent)}
+.batch-item .batch-textarea{min-height:120px}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--card);border:1px solid var(--accent);color:var(--text);padding:12px 20px;border-radius:8px;font-size:.85rem;transform:translateY(100px);opacity:0;transition:all .3s;z-index:1000;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>HTML Minifier & Beautifier</h1>
+    <p>Minify or beautify your HTML with batch support</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="single">Single File</button>
+    <button class="tab-btn" data-tab="batch">Batch Mode</button>
+  </div>
+
+  <!-- SINGLE FILE TAB -->
+  <div class="tab-content active" id="tab-single">
+    <div class="card">
+      <h2>Input HTML</h2>
+      <textarea id="inputHtml" placeholder="Paste your HTML here..." spellcheck="false"></textarea>
+      <div class="upload-zone" id="uploadZone">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+        <p>Drop HTML file here or click to upload</p>
+        <p class="hint">Supports .html, .htm files</p>
+        <input type="file" id="fileInput" accept=".html,.htm" class="hidden">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Options</h2>
+      <div class="options">
+        <label class="option"><input type="checkbox" id="optRemoveComments" checked> Remove comments</label>
+        <label class="option"><input type="checkbox" id="optCollapseWhitespace" checked> Collapse whitespace</label>
+        <label class="option"><input type="checkbox" id="optRemoveOptionalTags" checked> Remove optional tags</label>
+        <label class="option"><input type="checkbox" id="optRemoveEmptyAttrs"> Remove empty attrs</label>
+        <label class="option"><input type="checkbox" id="optMinifyCSS" checked> Minify inline CSS</label>
+        <label class="option"><input type="checkbox" id="optMinifyJS" checked> Minify inline JS</label>
+        <label class="option"><input type="checkbox" id="optCollapseBooleanAttrs" checked> Collapse boolean attrs</label>
+        <label class="option"><input type="checkbox" id="optRemoveAttributeQuotes" checked> Remove attr quotes</label>
+        <label class="option"><input type="checkbox" id="optRemoveRedundantAttrs"> Remove redundant attrs</label>
+        <div class="option">
+          Indent size:
+          <input type="number" id="optIndentSize" value="2" min="1" max="8" style="width:60px;margin-left:4px">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="btnMinify">Minify</button>
+        <button class="btn btn-primary" id="btnBeautify">Beautify</button>
+        <button class="btn btn-secondary" id="btnClear">Clear</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="outputCard">
+      <div class="output-header">
+        <h2>Output</h2>
+        <div class="output-actions">
+          <button class="btn btn-secondary" id="btnCopy">Copy</button>
+          <button class="btn btn-secondary" id="btnDownload">Download</button>
+        </div>
+      </div>
+      <div class="stats" id="statsRow">
+        <div class="stat"><div class="label">Original</div><div class="value" id="statOriginal">-</div></div>
+        <div class="stat"><div class="label">Output</div><div class="value" id="statOutput">-</div></div>
+        <div class="stat"><div class="label">Saved</div><div class="value" id="statSaved">-</div></div>
+        <div class="stat"><div class="label">Reduction</div><div class="value" id="statPercent">-</div></div>
+      </div>
+      <textarea id="outputHtml" readonly style="margin-top:12px" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <!-- BATCH TAB -->
+  <div class="tab-content" id="tab-batch">
+    <div class="card">
+      <h2>Batch Input</h2>
+      <div class="upload-zone" id="batchUploadZone">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+        <p>Drop HTML files here or click to upload</p>
+        <p class="hint">Select multiple .html, .htm files</p>
+        <input type="file" id="batchFileInput" accept=".html,.htm" multiple class="hidden">
+      </div>
+      <div class="file-list" id="batchFileList"></div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn btn-primary" id="btnBatchMinify">Minify All</button>
+        <button class="btn btn-primary" id="btnBatchBeautify">Beautify All</button>
+        <button class="btn btn-secondary" id="btnBatchClear">Clear All</button>
+        <button class="btn btn-secondary" id="btnBatchDownload" disabled>Download All</button>
+      </div>
+    </div>
+    <div class="batch-results" id="batchResults"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+
+  // Tab switching
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('.tab-btn').forEach(b => b.classList.remove('active'));
+      $$('.tab-content').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      $('#tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Toast
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  // File upload helpers
+  function setupUpload(zoneId, inputId, onFiles) {
+    const zone = $(zoneId);
+    const input = $(inputId);
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('dragover'); onFiles(e.dataTransfer.files); });
+    input.addEventListener('change', () => { onFiles(input.files); input.value = ''; });
+  }
+
+  function formatBytes(b) {
+    if (b === 0) return '0 B';
+    const k = 1024;
+    const s = ['B','KB','MB'];
+    const i = Math.floor(Math.log(b) / Math.log(k));
+    return parseFloat((b / Math.pow(k, i)).toFixed(1)) + ' ' + s[i];
+  }
+
+  // ─── Minifier ───
+  function minifyHtml(html) {
+    let out = html;
+
+    if ($('#optRemoveComments').checked) {
+      // Remove HTML comments but keep conditional comments
+      out = out.replace(/<!--\[if[\s\S]*?<!\[endif\]-->/gi, m => m);
+      out = out.replace(/<!--(?!\[if)[\s\S]*?-->/g, '');
+    }
+
+    if ($('#optCollapseWhitespace').checked) {
+      out = out.replace(/\s+/g, ' ');
+      // Remove space between tags
+      out = out.replace(/>\s+</g, '><');
+      // Remove leading/trailing whitespace
+      out = out.replace(/^\s+|\s+$/gm, '');
+      // Preserve space in text content
+      out = out.replace(/(<[^>]+>)\s+/g, '$1 ');
+      out = out.replace(/\s+(<\/[^>]+>)/g, ' $1');
+    }
+
+    if ($('#optCollapseBooleanAttrs').checked) {
+      const bools = ['allowfullscreen','async','autofocus','autoplay','checked','controls',
+        'default','defer','disabled','formnovalidate','hidden','inert','ismap','itemscope',
+        'loop','multiple','muted','nomodule','novalidate','open','playsinline','readonly',
+        'required','reversed','selected'];
+      const re = new RegExp('\\s+(' + bools.join('|') + ')="[^"]*"', 'gi');
+      out = out.replace(re, ' $1');
+      const re2 = new RegExp('\\s+(' + bools.join('|') + ")=('|\")[^\"']*\\2", 'gi');
+      out = out.replace(re2, ' $1');
+    }
+
+    if ($('#optRemoveAttributeQuotes').checked) {
+      // Remove quotes from simple attribute values (alphanumeric, dash, underscore, dot only)
+      out = out.replace(/="([a-zA-Z0-9_\-\.]+)"/g, '=$1');
+    }
+
+    if ($('#optRemoveOptionalTags').checked) {
+      // Remove optional closing tags
+      out = out.replace(/<\/(li|dt|dd|p|tr|td|th|thead|tbody|tfoot|option|colgroup)>/gi, '');
+      // Remove optional html/head/body open/close — careful not to remove head content
+      // Only remove if they appear as standalone tags
+      out = out.replace(/<\/html>/gi, '');
+      out = out.replace(/<\/body>/gi, '');
+      out = out.replace(/<\/head>/gi, '');
+      out = out.replace(/<html[^>]*>/gi, '');
+      out = out.replace(/<head>/gi, '');
+      out = out.replace(/<body>/gi, '');
+    }
+
+    if ($('#optRemoveEmptyAttrs').checked) {
+      out = out.replace(/\s+[a-zA-Z\-:]+=""\s*/g, ' ');
+      out = out.replace(/\s+[a-zA-Z\-:]+=''\s*/g, ' ');
+    }
+
+    if ($('#optRemoveRedundantAttrs').checked) {
+      out = out.replace(/\s+type="text\/javascript"/gi, '');
+      out = out.replace(/\s+type="text\/css"/gi, '');
+      out = out.replace(/\s+language="javascript"/gi, '');
+      out = out.replace(/\s+method="get"/gi, '');
+    }
+
+    if ($('#optMinifyCSS').checked) {
+      out = out.replace(/<style[^>]*>([\s\S]*?)<\/style>/gi, (m, css) => {
+        let min = css.replace(/\/\*[\s\S]*?\*\//g, '');
+        min = min.replace(/\s+/g, ' ');
+        min = min.replace(/\s*([{}:;,])\s*/g, '$1');
+        min = min.replace(/;\}/g, '}');
+        min = min.replace(/\s*!important/g, '!important');
+        return m.replace(css, min);
+      });
+      out = out.replace(/style="([^"]*)"/gi, (m, css) => {
+        let min = css.replace(/\s+/g, ' ').replace(/\s*([{}:;,])\s*/g, '$1').trim();
+        return 'style="' + min + '"';
+      });
+    }
+
+    if ($('#optMinifyJS').checked) {
+      out = out.replace(/<script[^>]*>([\s\S]*?)<\/script>/gi, (m, js) => {
+        if (!js.trim()) return m;
+        let min = js.replace(/\/\/.*$/gm, '');
+        min = min.replace(/\/\*[\s\S]*?\*\//g, '');
+        min = min.replace(/\s+/g, ' ');
+        min = min.replace(/\s*([{}();,=+\-<>!&|?:])\s*/g, '$1');
+        return m.replace(js, min);
+      });
+    }
+
+    out = out.trim();
+    return out;
+  }
+
+  // ─── Beautifier ───
+  function beautifyHtml(html) {
+    const indent = parseInt($('#optIndentSize').value) || 2;
+    // Normalize: collapse whitespace first
+    let src = html.replace(/\r\n/g, '\n').replace(/\n\s*\n/g, '\n').trim();
+
+    // Tokenize into tags and text
+    const tokens = [];
+    let i = 0;
+    while (i < src.length) {
+      if (src[i] === '<') {
+        // Check for comment
+        if (src.substr(i, 4) === '<!--') {
+          const end = src.indexOf('-->', i + 4);
+          if (end !== -1) {
+            tokens.push({ type: 'comment', val: src.substring(i, end + 3) });
+            i = end + 3;
+            continue;
+          }
+        }
+        // Check for doctype
+        if (src.substr(i, 9).toUpperCase() === '<!DOCTYPE') {
+          const end = src.indexOf('>', i);
+          if (end !== -1) {
+            tokens.push({ type: 'doctype', val: src.substring(i, end + 1) });
+            i = end + 1;
+            continue;
+          }
+        }
+        const end = src.indexOf('>', i);
+        if (end !== -1) {
+          const tag = src.substring(i, end + 1);
+          if (tag[1] === '/') {
+            tokens.push({ type: 'close', val: tag });
+          } else if (tag[tag.length - 2] === '/') {
+            tokens.push({ type: 'selfclose', val: tag });
+          } else {
+            tokens.push({ type: 'open', val: tag });
+          }
+          i = end + 1;
+        } else {
+          tokens.push({ type: 'text', val: src[i] });
+          i++;
+        }
+      } else {
+        let end = src.indexOf('<', i);
+        if (end === -1) end = src.length;
+        const txt = src.substring(i, end).trim();
+        if (txt) tokens.push({ type: 'text', val: txt });
+        i = end;
+      }
+    }
+
+    // Void elements
+    const voids = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+    // Raw elements (don't indent content)
+    const raw = new Set(['script','style','pre','code','textarea']);
+
+    function tagName(tag) {
+      const m = tag.match(/<\/?([a-zA-Z][a-zA-Z0-9]*)/);
+      return m ? m[1].toLowerCase() : '';
+    }
+
+    const lines = [];
+    let level = 0;
+    const pad = () => ' '.repeat(level * indent);
+
+    for (let t = 0; t < tokens.length; t++) {
+      const tok = tokens[t];
+
+      if (tok.type === 'doctype') {
+        lines.push(tok.val);
+      } else if (tok.type === 'comment') {
+        lines.push(pad() + tok.val);
+      } else if (tok.type === 'open') {
+        const name = tagName(tok.val);
+        lines.push(pad() + tok.val);
+        if (!voids.has(name)) {
+          // Check if next token is text and the one after is close of same tag — inline
+          if (t + 2 < tokens.length &&
+              tokens[t+1].type === 'text' &&
+              tokens[t+2].type === 'close' &&
+              tagName(tokens[t+2].val) === name) {
+            lines[lines.length - 1] += tokens[t+1].val + tokens[t+2].val;
+            t += 2;
+          } else if (!raw.has(name)) {
+            level++;
+          }
+        }
+      } else if (tok.type === 'selfclose') {
+        lines.push(pad() + tok.val);
+      } else if (tok.type === 'close') {
+        const name = tagName(tok.val);
+        if (!raw.has(name) && !voids.has(name)) {
+          level = Math.max(0, level - 1);
+        }
+        lines.push(pad() + tok.val);
+      } else if (tok.type === 'text') {
+        lines.push(pad() + tok.val);
+      }
+    }
+
+    return lines.join('\n');
+  }
+
+  // ─── Single file flow ───
+  function showOutput(input, output) {
+    $('#outputCard').classList.remove('hidden');
+    $('#outputHtml').value = output;
+    const origSize = new Blob([input]).size;
+    const outSize = new Blob([output]).size;
+    const saved = origSize - outSize;
+    const pct = origSize > 0 ? ((saved / origSize) * 100).toFixed(1) : '0';
+    $('#statOriginal').textContent = formatBytes(origSize);
+    $('#statOutput').textContent = formatBytes(outSize);
+    $('#statSaved').textContent = formatBytes(Math.abs(saved));
+    $('#statPercent').textContent = (saved >= 0 ? '' : '+') + pct + '%';
+    $('#statPercent').className = 'value ' + (saved > 0 ? '' : saved < 0 ? 'danger' : 'warning');
+  }
+
+  $('#btnMinify').addEventListener('click', () => {
+    const html = $('#inputHtml').value;
+    if (!html.trim()) return toast('Paste or upload HTML first');
+    showOutput(html, minifyHtml(html));
+  });
+
+  $('#btnBeautify').addEventListener('click', () => {
+    const html = $('#inputHtml').value;
+    if (!html.trim()) return toast('Paste or upload HTML first');
+    showOutput(html, beautifyHtml(html));
+  });
+
+  $('#btnClear').addEventListener('click', () => {
+    $('#inputHtml').value = '';
+    $('#outputHtml').value = '';
+    $('#outputCard').classList.add('hidden');
+  });
+
+  $('#btnCopy').addEventListener('click', () => {
+    navigator.clipboard.writeText($('#outputHtml').value).then(() => toast('Copied to clipboard'));
+  });
+
+  $('#btnDownload').addEventListener('click', () => {
+    const blob = new Blob([$('#outputHtml').value], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'output.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // Single file upload
+  setupUpload('#uploadZone', '#fileInput', files => {
+    if (files.length) {
+      const reader = new FileReader();
+      reader.onload = e => { $('#inputHtml').value = e.target.result; };
+      reader.readAsText(files[0]);
+    }
+  });
+
+  // ─── Batch mode ───
+  let batchFiles = [];
+
+  function renderBatchList() {
+    const list = $('#batchFileList');
+    list.innerHTML = '';
+    batchFiles.forEach((f, idx) => {
+      const div = document.createElement('div');
+      div.className = 'file-item';
+      div.innerHTML = `<span class="name">${escHtml(f.name)}</span><span class="size">${formatBytes(f.size)}</span><button class="remove" data-idx="${idx}">&times;</button>`;
+      list.appendChild(div);
+    });
+    list.querySelectorAll('.remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        batchFiles.splice(parseInt(btn.dataset.idx), 1);
+        renderBatchList();
+      });
+    });
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  setupUpload('#batchUploadZone', '#batchFileInput', files => {
+    for (const f of files) batchFiles.push(f);
+    renderBatchList();
+  });
+
+  function processBatch(mode) {
+    if (!batchFiles.length) return toast('Add files first');
+    const container = $('#batchResults');
+    container.innerHTML = '';
+    let processed = 0;
+
+    batchFiles.forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const input = e.target.result;
+        const output = mode === 'minify' ? minifyHtml(input) : beautifyHtml(input);
+        const origSize = new Blob([input]).size;
+        const outSize = new Blob([output]).size;
+        const pct = origSize > 0 ? (((origSize - outSize) / origSize) * 100).toFixed(1) : '0';
+
+        const div = document.createElement('div');
+        div.className = 'batch-item';
+        div.innerHTML = `
+          <div class="batch-header">
+            <span class="filename">${escHtml(file.name)}</span>
+            <span class="savings">${formatBytes(origSize)} → ${formatBytes(outSize)} (${pct}%)</span>
+          </div>
+          <textarea class="batch-textarea" readonly spellcheck="false">${escHtml(output)}</textarea>
+          <div class="actions" style="margin-top:8px">
+            <button class="btn btn-secondary batch-copy">Copy</button>
+            <button class="btn btn-secondary batch-dl">Download</button>
+          </div>`;
+        container.appendChild(div);
+
+        div.querySelector('.batch-copy').addEventListener('click', function() {
+          navigator.clipboard.writeText(output).then(() => toast('Copied ' + file.name));
+        });
+        div.querySelector('.batch-dl').addEventListener('click', function() {
+          const blob = new Blob([output], { type: 'text/html' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = file.name.replace(/\.html?$/i, '') + '.' + mode + '.html';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+
+        processed++;
+        if (processed === batchFiles.length) {
+          $('#btnBatchDownload').disabled = false;
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  $('#btnBatchMinify').addEventListener('click', () => processBatch('minify'));
+  $('#btnBatchBeautify').addEventListener('click', () => processBatch('beautify'));
+
+  $('#btnBatchClear').addEventListener('click', () => {
+    batchFiles = [];
+    renderBatchList();
+    $('#batchResults').innerHTML = '';
+    $('#btnBatchDownload').disabled = true;
+  });
+
+  $('#btnBatchDownload').addEventListener('click', () => {
+    // Download all visible results as individual files via zip-less sequential downloads
+    const items = $$('#batchResults .batch-item textarea');
+    if (!items.length) return;
+    items.forEach((ta, i) => {
+      const blob = new Blob([ta.value], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const name = batchFiles[i] ? batchFiles[i].name.replace(/\.html?$/i, '') : 'file' + i;
+      a.download = name + '.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    toast('Downloaded ' + items.length + ' files');
+  });
+})();
+</script>
+</body>
+</html>
